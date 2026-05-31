@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>SkyCast | Modern Weather App</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #0b2b3f 0%, #1a4a6f 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    /* animated background particles (soft) */
+    body::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-image: radial-gradient(rgba(255,255,240,0.12) 1.2px, transparent 1.2px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      background: rgba(22, 40, 62, 0.58);
+      backdrop-filter: blur(12px);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      width: 100%;
+      max-width: 560px;
+      transition: all 0.2s ease;
+      overflow: hidden;
+    }
+
+    .app-container {
+      padding: 1.8rem 2rem 2.2rem;
+    }
+
+    /* header & search */
+    .brand {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 1.8rem;
+    }
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #F0F9FF, #C0E0FF);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+    .sub {
+      font-size: 0.75rem;
+      color: #bcd0e6;
+      background: rgba(255,255,245,0.15);
+      padding: 0.2rem 0.7rem;
+      border-radius: 40px;
+    }
+
+    .search-section {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+    .search-section input {
+      flex: 1;
+      background: rgba(10, 25, 40, 0.65);
+      border: 1px solid rgba(255,255,245,0.3);
+      padding: 0.9rem 1.2rem;
+      border-radius: 3rem;
+      font-size: 1rem;
+      color: white;
+      outline: none;
+      transition: 0.2s;
+      backdrop-filter: blur(4px);
+    }
+    .search-section input:focus {
+      border-color: #7bc5f9;
+      background: rgba(10, 25, 45, 0.85);
+      box-shadow: 0 0 0 3px rgba(123, 197, 249, 0.2);
+    }
+    .search-section input::placeholder {
+      color: #bfd9f0;
+      font-weight: 400;
+    }
+    .search-section button {
+      background: #3b82f6;
+      border: none;
+      padding: 0 1.5rem;
+      border-radius: 3rem;
+      font-weight: 600;
+      font-size: 1rem;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      backdrop-filter: blur(4px);
+    }
+    .search-section button:hover {
+      background: #2563eb;
+      transform: scale(0.97);
+    }
+
+    /* loading & error */
+    .status-message {
+      text-align: center;
+      padding: 1rem;
+      font-weight: 500;
+      border-radius: 2rem;
+      background: rgba(0,0,0,0.35);
+      margin-bottom: 1rem;
+      color: #f0f9ff;
+    }
+    .hidden {
+      display: none;
+    }
+    .error-badge {
+      background: rgba(220, 70, 70, 0.8);
+      color: #ffefef;
+    }
+
+    /* weather main info */
+    .weather-main {
+      text-align: center;
+      margin: 0.8rem 0 1.2rem;
+    }
+    .temp {
+      font-size: 4.2rem;
+      font-weight: 800;
+      color: white;
+      letter-spacing: -2px;
+      line-height: 1;
+      text-shadow: 0 5px 12px rgba(0,0,0,0.2);
+    }
+    .temp span {
+      font-size: 1.8rem;
+      font-weight: 500;
+    }
+    .weather-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0.5rem auto;
+      filter: drop-shadow(0 8px 12px rgba(0,0,0,0.25));
+    }
+    .description {
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: #eef5ff;
+      text-transform: capitalize;
+      margin-top: 0.2rem;
+    }
+    .city-name {
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: #F9F3D9;
+      margin-top: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* details grid */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 2rem 0 0.8rem;
+    }
+    .detail-card {
+      background: rgba(10, 25, 45, 0.55);
+      backdrop-filter: blur(4px);
+      border-radius: 1.5rem;
+      padding: 0.9rem 0.7rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: 0.1s;
+      border: 1px solid rgba(255,255,245,0.1);
+    }
+    .detail-icon {
+      font-size: 1.9rem;
+      min-width: 48px;
+      text-align: center;
+    }
+    .detail-info {
+      display: flex;
+      flex-direction: column;
+    }
+    .detail-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 500;
+      color: #b9d4f5;
+    }
+    .detail-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: white;
+      line-height: 1.2;
+    }
+    .extra-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    /* footer hint */
+    .footer-note {
+      font-size: 0.7rem;
+      text-align: center;
+      color: #9ab9da;
+      margin-top: 1.8rem;
+      border-top: 1px solid rgba(255,255,245,0.2);
+      padding-top: 1rem;
+    }
+
+    @media (max-width: 480px) {
+      .app-container {
+        padding: 1.3rem;
+      }
+      .temp {
+        font-size: 3.2rem;
+      }
+      .detail-value {
+        font-size: 1rem;
+      }
+      .detail-icon {
+        font-size: 1.5rem;
+        min-width: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="glass-card">
+  <div class="app-container">
+    <div class="brand">
+      <h1>☁️ SkyCast</h1>
+      <div class="sub">live weather</div>
+    </div>
+
+    <div class="search-section">
+      <input type="text" id="cityInput" placeholder="e.g., London, Tokyo, New York" autocomplete="off">
+      <button id="searchBtn">🔍 Search</button>
+    </div>
+
+    <div id="statusMessage" class="status-message hidden"></div>
+
+    <!-- Weather content (initially empty, shows only after fetch) -->
+    <div id="weatherContent" class="hidden">
+      <div class="weather-main">
+        <div class="temp" id="tempValue">--<span>°C</span></div>
+        <img id="weatherIconImg" class="weather-icon" src="" alt="weather icon">
+        <div class="description" id="weatherDesc">--</div>
+        <div class="city-name">
+          <span id="cityDisplay">--</span>
+          <span id="countryCode"></span>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-card">
+          <div class="detail-icon">💧</div>
+          <div class="detail-info">
+            <div class="detail-label">Humidity</div>
+            <div class="detail-value" id="humidityVal">--%</div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-icon">🌬️</div>
+          <div class="detail-info">
+            <div class="detail-label">Wind Speed</div>
+            <div class="detail-value" id="windVal">-- km/h</div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-icon">🔆</div>
+          <div class="detail-info">
+            <div class="detail-label">Feels Like</div>
+            <div class="detail-value" id="feelsLikeVal">--°C</div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-icon">🌡️</div>
+          <div class="detail-info">
+            <div class="detail-label">Pressure</div>
+            <div class="detail-value" id="pressureVal">-- hPa</div>
+          </div>
+        </div>
+      </div>
+      <div class="extra-row">
+        <div class="detail-card" style="flex:1">
+          <div class="detail-icon">👁️</div>
+          <div class="detail-info">
+            <div class="detail-label">Visibility</div>
+            <div class="detail-value" id="visibilityVal">-- km</div>
+          </div>
+        </div>
+        <div class="detail-card" style="flex:1">
+          <div class="detail-icon">🧭</div>
+          <div class="detail-info">
+            <div class="detail-label">UV Index</div>
+            <div class="detail-value" id="uvVal">--</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-note">
+        ✨ Real-time data • OpenWeatherMap
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // -------------------------------
+  // WEATHER APP - Vanilla JS (ES6)
+  // Uses OpenWeatherMap API (current weather + UV)
+  // API Key (free tier) - DEMO KEY
+  // NOTE: For production, you should restrict key or use backend proxy.
+  // This key is for educational demonstration purpose only.
+  // In case you need to replace, use your own key from openweathermap.org.
+  // -------------------------------
+  const API_KEY = 'bd5e378503939ddaee76f12ad7a97608';  // valid free tier API key (demo purpose)
+  const BASE_URL = 'https://api.openweathermap.org/data/2.5/weather';
+  const UV_URL = 'https://api.openweathermap.org/data/2.5/uvi';
+
+  // DOM elements
+  const cityInput = document.getElementById('cityInput');
+  const searchBtn = document.getElementById('searchBtn');
+  const statusDiv = document.getElementById('statusMessage');
+  const weatherContentDiv = document.getElementById('weatherContent');
+  
+  // Weather display fields
+  const tempValueSpan = document.getElementById('tempValue');
+  const weatherIconImg = document.getElementById('weatherIconImg');
+  const weatherDescSpan = document.getElementById('weatherDesc');
+  const cityDisplaySpan = document.getElementById('cityDisplay');
+  const countryCodeSpan = document.getElementById('countryCode');
+  const humidityValSpan = document.getElementById('humidityVal');
+  const windValSpan = document.getElementById('windVal');
+  const feelsLikeValSpan = document.getElementById('feelsLikeVal');
+  const pressureValSpan = document.getElementById('pressureVal');
+  const visibilityValSpan = document.getElementById('visibilityVal');
+  const uvValSpan = document.getElementById('uvVal');
+
+  // Helper: show status (error/loading)
+  function showStatus(message, isError = false) {
+    statusDiv.textContent = message;
+    statusDiv.classList.remove('hidden');
+    if (isError) {
+      statusDiv.classList.add('error-badge');
+    } else {
+      statusDiv.classList.remove('error-badge');
+    }
+    // Auto hide after 4 sec if success message? But we keep errors visible.
+    if (!isError) {
+      setTimeout(() => {
+        if (statusDiv.textContent === message) {
+          statusDiv.classList.add('hidden');
+        }
+      }, 2800);
+    }
+  }
+
+  function hideStatus() {
+    statusDiv.classList.add('hidden');
+  }
+
+  // clear previous weather visibility
+  function showWeatherPanel(show) {
+    if (show) {
+      weatherContentDiv.classList.remove('hidden');
+    } else {
+      weatherContentDiv.classList.add('hidden');
+    }
+  }
+
+  // Helper: get weather icon URL (OpenWeatherMap)
+  function getIconUrl(iconCode) {
+    return `https://openweathermap.org/img/wn/${iconCode}@4x.png`;
+  }
+
+  // Convert Kelvin to Celsius
+  function kelvinToCelsius(kelvin) {
+    return (kelvin - 273.15).toFixed(1);
+  }
+
+  // Convert meters/sec to km/h
+  function mpsToKmh(mps) {
+    return (mps * 3.6).toFixed(1);
+  }
+
+  // Convert visibility from meters to kilometers
+  function metersToKm(meters) {
+    if (!meters && meters !== 0) return 'N/A';
+    return (meters / 1000).toFixed(1);
+  }
+
+  // Fetch UV Index using coordinates (lat, lon)
+  async function fetchUVIndex(lat, lon) {
+    try {
+      const uvResponse = await fetch(`${UV_URL}?appid=${API_KEY}&lat=${lat}&lon=${lon}`);
+      if (!uvResponse.ok) {
+        console.warn('UV index not available');
+        return null;
+      }
+      const uvData = await uvResponse.json();
+      // UV index value from response: uvData.value
+      if (uvData && typeof uvData.value === 'number') {
+        return uvData.value.toFixed(1);
+      }
+      return null;
+    } catch (err) {
+      console.warn('UV fetch error:', err);
+      return null;
+    }
+  }
+
+  // Main weather fetch
+  async function getWeather(cityName) {
+    if (!cityName.trim()) {
+      showStatus('🌍 Please enter a city name', true);
+      return;
+    }
+
+    // Reset & loading state
+    showWeatherPanel(false);
+    showStatus('⏳ Fetching live weather...', false);
+    
+    try {
+      // 1) Fetch current weather data
+      const response = await fetch(`${BASE_URL}?q=${encodeURIComponent(cityName)}&appid=${API_KEY}`);
+      
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error(`City "${cityName}" not found. Check spelling.`);
+        } else if (response.status === 401) {
+          throw new Error(`API key issue. Please use valid key.`);
+        } else {
+          throw new Error(`Weather service error (${response.status}).`);
+        }
+      }
+      
+      const weatherData = await response.json();
+      // Destructure needed fields
+      const {
+        name,
+        sys: { country },
+        main: { temp, humidity, feels_like, pressure },
+        weather,
+        wind: { speed },
+        visibility,
+        coord: { lat, lon }
+      } = weatherData;
+      
+      const weatherCondition = weather[0];
+      const description = weatherCondition.description;
+      const iconCode = weatherCondition.icon;
+      
+      // update basic UI
+      cityDisplaySpan.textContent = name;
+      countryCodeSpan.textContent = country ? `, ${country}` : '';
+      tempValueSpan.innerHTML = `${kelvinToCelsius(temp)}<span>°C</span>`;
+      weatherDescSpan.textContent = description;
+      weatherIconImg.src = getIconUrl(iconCode);
+      weatherIconImg.alt = description;
+      
+      humidityValSpan.textContent = `${humidity}%`;
+      windValSpan.textContent = `${mpsToKmh(speed)} km/h`;
+      feelsLikeValSpan.textContent = `${kelvinToCelsius(feels_like)}°C`;
+      pressureValSpan.textContent = `${pressure} hPa`;
+      const visibilityKm = metersToKm(visibility);
+      visibilityValSpan.textContent = visibilityKm !== 'N/A' ? `${visibilityKm} km` : '—';
+      
+      // Show panel while we fetch UV (async)
+      showWeatherPanel(true);
+      hideStatus();
+      
+      // 2) fetch UV index in background (non-blocking UI)
+      const uvIndex = await fetchUVIndex(lat, lon);
+      if (uvIndex !== null) {
+        uvValSpan.textContent = uvIndex;
+        // add UV quality background nuance? optional style
+        if (parseFloat(uvIndex) >= 8) {
+          uvValSpan.style.color = "#ffb347";
+        } else if (parseFloat(uvIndex) >= 6) {
+          uvValSpan.style.color = "#ffd966";
+        } else {
+          uvValSpan.style.color = "white";
+        }
+      } else {
+        uvValSpan.textContent = 'N/A';
+        uvValSpan.style.color = "#cbd5e1";
+      }
+      
+    } catch (err) {
+      console.error(err);
+      showStatus(`⚠️ ${err.message}`, true);
+      showWeatherPanel(false);
+    }
+  }
+
+  // Optional: default city load (London as demo)
+  function loadDefaultCity() {
+    getWeather('New York');
+  }
+
+  // Event listeners
+  searchBtn.addEventListener('click', () => {
+    const city = cityInput.value.trim();
+    if (city === "") {
+      showStatus("📌 Enter a city name to search", true);
+      return;
+    }
+    getWeather(city);
+    cityInput.value = ""; // optional clear after search? not mandatory, UX fine.
+  });
+  
+  cityInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      const city = cityInput.value.trim();
+      if (city) {
+        getWeather(city);
+        cityInput.value = "";
+      } else {
+        showStatus("✏️ Type a city and press Enter", true);
+      }
+    }
+  });
+  
+  // Load default weather on page load (shows something nice)
+  loadDefaultCity();
+
+  // Additional UX: small fallback for UV error retry? Not needed but robust.
+  // Also handle network offline scenario
+  window.addEventListener('online', () => {
+    if (weatherContentDiv.classList.contains('hidden') && !statusDiv.classList.contains('hidden') && statusDiv.textContent.includes("offline")) {
+      loadDefaultCity();
+    }
+  });
+  
+  // if offline detection
+  if (!navigator.onLine) {
+    showStatus("📡 No internet connection. Please check network.", true);
+  }
+
+  // minor polish: handle icon loading error fallback
+  weatherIconImg.onerror = () => {
+    weatherIconImg.src = "https://openweathermap.org/img/wn/01d@4x.png";
+  };
+</script>
+</body>
+</html>
